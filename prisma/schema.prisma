@@ -1,6 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
-  output   = "../src/generated"
+  provider        = "prisma-client-js"
+  output          = "../src/generated"
   previewFeatures = ["views"]
 }
 
@@ -9,16 +9,16 @@ datasource db {
 }
 
 model Guild {
-  id            String @id
-  name          String?
+  id            String              @id
   rolls_channel String?
-  insults       Boolean @default(true)
-
-  users            User[]
-  sheetSets        RpgSheetSet[]
-  sheetMaps        SheetMap[]
-  spells           Spell[]
-  rpgAttributes    GuildRpgAttribute[]
+  insults       Boolean             @default(true)
+  name          String?
+  Combat        Combat[]
+  rpgAttributes GuildRpgAttribute[]
+  sheetSets     RpgSheetSet[]
+  sheetMaps     SheetMap[]
+  spells        Spell[]
+  users         User[]
 }
 
 model Spell {
@@ -28,54 +28,103 @@ model Spell {
   effect  String? @db.VarChar(50)
   form    String  @db.VarChar(100)
   extra   String? @db.VarChar(50)
-  guildId String  @db.VarChar(191)
-  guild   Guild   @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guildId String
+  guild   Guild   @relation(fields: [guildId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "Spells_ibfk_1")
 
-  @@unique([command, guildId])
+  @@index([guildId], map: "guildId")
   @@map("Spells")
 }
 
 model GuildRpgAttribute {
-  id              Int                @id @default(autoincrement())
-  name            String             @db.VarChar(25)
-  guildId         String             @db.VarChar(191)
-  guild           Guild              @relation(fields: [guildId], references: [id], onDelete: Cascade)
-  userAttributes  UserRpgAttribute[]
+  id               Int                @id @default(autoincrement())
+  name             String             @db.VarChar(25)
+  guildId          String
+  guild            Guild              @relation(fields: [guildId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "GuildRpgAttribute_ibfk_1")
+  userAttributes   UserRpgAttribute[]
 
-  @@unique([name, guildId])
+  @@index([guildId], map: "guildId")
 }
 
 model UserRpgAttribute {
-  id          Int               @id @default(autoincrement())
-  userId      String            @db.VarChar(191)
-  value       String            @db.VarChar(15)
-  bonus       String?           @db.VarChar(15)
-  attributeId Int
-  attribute   GuildRpgAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  id                Int               @id @default(autoincrement())
+  value             String            @db.VarChar(15)
+  bonus             String?           @db.VarChar(15)
+  userId            String
+  attributeId       Int
+  attribute         GuildRpgAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
-  @@unique([userId, attributeId])
+  @@index([attributeId], map: "attributeId")
+  @@index([userId], map: "userId")
 }
 
 model User {
-  id      String
-  ficha   String?
-  guildId String
-  guild   Guild @relation(fields: [guildId], references: [id])
+  id                String
+  ficha             String?
+  guildId           String
+  CombatParticipant CombatParticipant[]
+  guild             Guild               @relation(fields: [guildId], references: [id])
 
   @@id([id, guildId])
+  @@index([guildId], map: "User_guildId_fkey")
 }
 
 model RpgSheetSet {
-  name     String
-  cell     String
-  alias    String?
-  dice     String?
+  name    String
+  cell    String
+  alias   String?
+  dice    String?
   action  RpgSheetAction @default(get)
-
-  guildId  String
-  guild    Guild @relation(fields: [guildId],references: [id])
+  guildId String
+  guild   Guild          @relation(fields: [guildId], references: [id])
 
   @@id([name, guildId])
+  @@index([guildId], map: "RpgSheetSet_guildId_fkey")
+}
+
+model SheetMap {
+  name    String
+  cell    String
+  guildId String
+  guild   Guild  @relation(fields: [guildId], references: [id])
+
+  @@id([name, guildId])
+  @@index([guildId], map: "SheetMap_guildId_fkey")
+}
+
+model Combat {
+  id                Int                 @id @default(autoincrement())
+  guildId           String
+  channelId         String              @db.VarChar(252)
+  messageId         String              @db.VarChar(252)
+  masterId          String              @db.VarChar(252)
+  status            Combat_status       @default(ACTIVE)
+  currentRound      Int?
+  createdAt         DateTime            @default(now()) @db.DateTime(0)
+  updatedAt         DateTime            @default(now()) @db.DateTime(0)
+  Guild             Guild               @relation(fields: [guildId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  CombatParticipant CombatParticipant[]
+
+  @@index([guildId], map: "guildId")
+}
+
+model CombatParticipant {
+  id          Int                    @id @default(autoincrement())
+  combatId    Int
+  characterId String?
+  guildId     String
+  name        String?                @db.VarChar(48)
+  type        CombatParticipant_type
+  currentHp   Int?
+  maxHp       Int?
+  orderIndex  Int
+  isAlive     Boolean?               @default(true)
+  createdAt   DateTime               @default(now()) @db.DateTime(0)
+  updatedAt   DateTime               @default(now()) @db.DateTime(0)
+  Combat      Combat                 @relation(fields: [combatId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  User        User?                  @relation(fields: [characterId, guildId], references: [id, guildId], onDelete: Cascade, onUpdate: Restrict, map: "2")
+
+  @@index([characterId, guildId], map: "characterId")
+  @@index([combatId], map: "combatId")
 }
 
 enum RpgSheetAction {
@@ -83,12 +132,14 @@ enum RpgSheetAction {
   set
 }
 
-model SheetMap  {
-  name     String
-  cell     String
-  guildId  String
-  guild    Guild @relation(fields: [guildId],references: [id])
-  @@id([name, guildId])
+enum CombatParticipant_type {
+  PLAYER
+  ENEMY
+}
+
+enum Combat_status {
+  ACTIVE
+  FINISHED
 }
 
 view VSheetSet {
