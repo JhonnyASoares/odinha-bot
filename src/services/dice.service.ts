@@ -6,6 +6,7 @@ export function handleRolls(msgContent: string) {
     let msg = msgContent;
 
     msg = msg.replace(/([\+\-\*\/\(\)])\s+([0-9])/g, "$1$2"); //Remove espaços entre operadores matemáticos e números a direita.
+
     let vezes = msg.match(/(\d*)?[#]/i); //Procura se existe um # na mensagem e, opcionalmente, um número antes dele.
 
     let times = 1;
@@ -20,15 +21,15 @@ export function handleRolls(msgContent: string) {
     }
 
     const rollAndMessage =
-      msg.match(/(?:\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)*))?$/) ?? [];
+      msg.match(/\s+([\p{L}\p{N}'’-]+(?:\s+[\p{L}\p{N}'’-]+)*)$/u) ?? []; //Identifica a mensagem adicional do texto
 
     let aditionalMessage = rollAndMessage[1] ? rollAndMessage[1].trim() : "";
 
     msg = msg.replace(aditionalMessage, "");
 
-    msg = msg.replace(/\b(?<!\d)d/g, "1d");
+    msg = msg.replace(/\b(?<!\d)d/g, "1d"); //Raplace "d" solitario para "1d"
     msg = msg.replace(/\s/g, ""); //Remove todos os espaços
-    msg = msg.replace(/D/g, "d");
+    msg = msg.replace(/D/g, "d"); //Replace "D" por "d"
     const matches = msg.match(/\b[0-9]+d[0-9]+\b/g) ?? [];
 
     let finalMessage = aditionalMessage ? `**${aditionalMessage}**\n` : "";
@@ -56,7 +57,7 @@ function responseDice(message: string, matches: string[]) {
   try {
     let resultFinal = message;
 
-    message = message.replace(/\s*([\+\-\*\/])\s*/g, " $1 "); //Deixando operadores matematicos com 1 espaço antes e 1 depois ex: " * "
+    message = message.replace(/\s*([\+\-\*\/])\s*/g, " $1 "); //Deixando operadores matematicos com 1 espaço antes e 1 depois ex: " + "
 
     for (const match of matches) {
       const [rolls, dice] = match.split("d");
@@ -86,12 +87,14 @@ function responseDice(message: string, matches: string[]) {
       replace = sortDiceResults(replace);
 
       resultFinal = resultFinal.replace(match, replace);
+
       replace = replace.replace(
         new RegExp(diceMaxValue.toString(), "g"),
         `**${diceMaxValue}**`,
       ); //Deixa o valor maximo do dado em negrito ex: dado = 1d20, diceMaxValue = 20, o resultado 20 se torna **20**, e fica em negrito no discord
+
       message = message.replace(
-        new RegExp(`(?<!\\] )${match}`),
+        new RegExp(`(?<!\\d)${match}`),
         replace + ` ${match}`,
       );
     }
