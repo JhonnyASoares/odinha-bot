@@ -97,7 +97,7 @@ model Combat {
   channelId         String              @db.VarChar(252)
   messageId         String              @db.VarChar(252)
   masterId          String              @db.VarChar(252)
-  status            Combat_status       @default(ACTIVE)
+  status            Combat_status       @default(PREPARING)
   currentRound      Int?
   createdAt         DateTime            @default(now()) @db.DateTime(0)
   updatedAt         DateTime            @default(now()) @db.DateTime(0)
@@ -138,6 +138,7 @@ enum CombatParticipant_type {
 }
 
 enum Combat_status {
+  PREPARING
   ACTIVE
   FINISHED
 }

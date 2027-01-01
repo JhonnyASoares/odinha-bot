@@ -4,6 +4,7 @@ import * as add_user_attribute from "./add_user_attribute";
 import * as avatar from "./avatar";
 import * as calc from "./calc";
 import * as cast_spell from "./cast_spell";
+import * as combat from "./combat";
 import * as ping from "./ping";
 import * as register_sheet from "./register_sheet";
 import * as rpg_sets from "./rpg_sets";
@@ -17,6 +18,7 @@ export const commands = {
   avatar,
   calc,
   cast_spell,
+  combat,
   ping,
   register_sheet,
   rpg_sets,
